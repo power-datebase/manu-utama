@@ -3,7 +3,6 @@
     - MOVED: Mount Hub is now inside Teleport Tab (Top Position).
     - CHANGED: Manual Execute Button (Select first, then click Execute).
     - FIXED: Dropdown Scroll & ZIndex issues.
-    - FIXED: Missing 'end' syntax error in database loading.
 ]]
 
 if not getgenv then
@@ -31,6 +30,15 @@ getgenv().PowerHubConfig = {
     CardColor = Color3.fromRGB(30, 30, 35),
 }
 
+-- ==========================================
+-- CONFIG & DATABASE MOUNT (EDIT DISINI)
+-- ==========================================
+getgenv().PowerHubConfig = {
+    LineColor = Color3.fromRGB(115, 85, 255),
+    AccentColor = Color3.fromRGB(255, 110, 110),
+    CardColor = Color3.fromRGB(30, 30, 35),
+}
+
 -- [[ DAFTAR SCRIPT MOUNT (DATABASE EXTERNAL) ]] --
 local MountDatabaseURL = "https://raw.githubusercontent.com/power-datebase/database-mount/refs/heads/main/mount-list.lua"
 
@@ -41,7 +49,6 @@ local success, result = pcall(function()
     return loadstring(game:HttpGet(MountDatabaseURL))()
 end)
 
--- BAGIAN YANG DIPERBAIKI (DITAMBAHKAN 'end')
 if success and type(result) == "table" then
     MountList = result
     print("PowerHub: Database Mount berhasil dimuat!")
@@ -50,9 +57,9 @@ else
     -- Fallback jika link mati/error, agar script tidak rusak
     MountList = {
         {Name = "Error Loading DB", Link = ""},
-        {Name = "Infinite Yield (Backup)", Link = "https://raw.githubusercontent.com/edgeiy/infiniteyield/master/source"} -- Saya ganti link backup ke IY asli karena link github kamu mungkin belum siap
+        {Name = "Infinite Yield (Backup)", Link = "https://raw.githubusercontent.com/power-datebase/database-mount/refs/heads/main/mount-list.lua"}
     }
-end -- <--- NAH INI DIA 'end' YANG HILANG KEMARIN
+end
 
 -- ==========================================
 -- 1. INTRO
@@ -90,7 +97,7 @@ local function PlayIntroAnimation()
     IntroText.Position = UDim2.new(0.5, 0, 0.4, 80)
     IntroText.Size = UDim2.new(0, 200, 0, 30)
     IntroText.Font = Enum.Font.GothamBlack
-    IntroText.Text = "POWERHUB V1.0"
+    IntroText.Text = "POWERHUB V.0"
     IntroText.TextColor3 = getgenv().PowerHubConfig.LineColor
     IntroText.TextSize = 24
     IntroText.TextTransparency = 1 
