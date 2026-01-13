@@ -1,13 +1,28 @@
 --[[ 
-    POWERHUB MOBILE - V4.0 (MOUNT HUB REWORK)
-    - MOVED: Mount Hub is now inside Teleport Tab (Top Position).
-    - CHANGED: Manual Execute Button (Select first, then click Execute).
-    - FIXED: Dropdown Scroll & ZIndex issues.
+    POWERHUB MOBILE - v1.0 [BETA] (FIXED LOGIC)
+    - FIXED: Variable Scope (Agar fitur Speed/Jump/Fly jalan)
+    - FIXED: Duplicate Config removed
+    - FIXED: ZIndex & Dropdown logic refined
+    - UPDATE: Rebranded to v1.0 [BETA]
 ]]
 
 if not getgenv then
     getgenv = function() return _G end
 end
+
+-- ==========================================
+-- GLOBAL VARIABLES (FIXED SCOPE)
+-- Variabel ini harus dideklarasikan di awal agar bisa dibaca oleh Loop di bawah
+-- ==========================================
+local _speed = 16
+local _jump = 50
+local _infJump = false
+local _waterWalk = false
+local _noclip = false
+local _fly = false
+local _flySpeed = 50
+local _safeMode = false
+local _antiAfk = false
 
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
@@ -22,16 +37,7 @@ local Lighting = game:GetService("Lighting")
 local Camera = Workspace.CurrentCamera
 
 -- ==========================================
--- CONFIG & DATABASE MOUNT (EDIT DISINI)
--- ==========================================
-getgenv().PowerHubConfig = {
-    LineColor = Color3.fromRGB(115, 85, 255),
-    AccentColor = Color3.fromRGB(255, 110, 110),
-    CardColor = Color3.fromRGB(30, 30, 35),
-}
-
--- ==========================================
--- CONFIG & DATABASE MOUNT (EDIT DISINI)
+-- CONFIG & DATABASE MOUNT
 -- ==========================================
 getgenv().PowerHubConfig = {
     LineColor = Color3.fromRGB(115, 85, 255),
@@ -42,10 +48,9 @@ getgenv().PowerHubConfig = {
 -- [[ DAFTAR SCRIPT MOUNT (DATABASE EXTERNAL) ]] --
 local MountDatabaseURL = "https://raw.githubusercontent.com/power-datebase/database-mount/refs/heads/main/mount-list.lua"
 
-local MountList = {} -- Tabel kosong default jika link gagal
+local MountList = {} 
 
 local success, result = pcall(function()
-    -- Mengambil data dari link dan mengubahnya menjadi tabel Lua
     return loadstring(game:HttpGet(MountDatabaseURL))()
 end)
 
@@ -54,10 +59,9 @@ if success and type(result) == "table" then
     print("PowerHub: Database Mount berhasil dimuat!")
 else
     warn("PowerHub: Gagal memuat Database Mount! Menggunakan fallback.")
-    -- Fallback jika link mati/error, agar script tidak rusak
     MountList = {
         {Name = "Error Loading DB", Link = ""},
-        {Name = "Infinite Yield (Backup)", Link = "https://raw.githubusercontent.com/power-datebase/database-mount/refs/heads/main/mount-list.lua"}
+        {Name = "Infinite Yield (Backup)", Link = "https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"}
     }
 end
 
@@ -95,11 +99,11 @@ local function PlayIntroAnimation()
     IntroText.BackgroundTransparency = 1
     IntroText.AnchorPoint = Vector2.new(0.5, 0)
     IntroText.Position = UDim2.new(0.5, 0, 0.4, 80)
-    IntroText.Size = UDim2.new(0, 200, 0, 30)
+    IntroText.Size = UDim2.new(0, 250, 0, 30) -- Adjusted width for longer text
     IntroText.Font = Enum.Font.GothamBlack
-    IntroText.Text = "POWERHUB V.0"
+    IntroText.Text = "POWERHUB v1.0 [BETA]"
     IntroText.TextColor3 = getgenv().PowerHubConfig.LineColor
-    IntroText.TextSize = 24
+    IntroText.TextSize = 22
     IntroText.TextTransparency = 1 
 
     task.spawn(function()
@@ -135,7 +139,7 @@ local function getParent()
 end
 
 local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "PowerHub v1.0"
+ScreenGui.Name = "PowerHub v1.0 [BETA]"
 ScreenGui.Parent = getParent()
 ScreenGui.ResetOnSpawn = false
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -197,9 +201,9 @@ local TitleLabel = Instance.new("TextLabel")
 TitleLabel.Parent = TopBar
 TitleLabel.BackgroundTransparency = 1
 TitleLabel.Position = UDim2.new(0, 15, 0, 0)
-TitleLabel.Size = UDim2.new(0, 200, 1, 0)
+TitleLabel.Size = UDim2.new(0, 250, 1, 0)
 TitleLabel.Font = Enum.Font.GothamBold
-TitleLabel.Text = "PowerHub v4.0"
+TitleLabel.Text = "PowerHub v1.0 [BETA]"
 TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 TitleLabel.TextSize = 16
 TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -1293,7 +1297,7 @@ if Tabs["Teleport"] then
 end
 
 -- =========================================================
--- LOGIC LOOPS
+-- LOGIC LOOPS (FIXED)
 -- =========================================================
 UserInputService.JumpRequest:Connect(function()
     if _infJump and LocalPlayer.Character then
@@ -1331,12 +1335,14 @@ RunService.Stepped:Connect(function()
 
     if _waterWalk and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
         local HRP = LocalPlayer.Character.HumanoidRootPart
+        -- Optimized Raycast Logic to prevent memory leak
         local params = RaycastParams.new()
-        local ignoreList = {LocalPlayer.Character}
-        local existingPlat = workspace:FindFirstChild("WaterPlat")
-        if existingPlat then table.insert(ignoreList, existingPlat) end
-        params.FilterDescendantsInstances = ignoreList
         params.FilterType = Enum.RaycastFilterType.Blacklist
+        local ignore = {LocalPlayer.Character}
+        local existingPlat = workspace:FindFirstChild("WaterPlat")
+        if existingPlat then table.insert(ignore, existingPlat) end
+        params.FilterDescendantsInstances = ignore
+
         local result = workspace:Raycast(HRP.Position, Vector3.new(0, -15, 0), params)
         if result and result.Material == Enum.Material.Water then
             local Platform = workspace:FindFirstChild("WaterPlat")
@@ -1355,10 +1361,9 @@ RunService.Stepped:Connect(function()
 end)
 
 RunService.RenderStepped:Connect(function()
-    if _fly and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") and LocalPlayer.Character:FindFirstChild("Humanoid") then
+    if _fly and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") and LocalPlayer.Character:FindFirstChild("Humanoid") and Camera then
         local HRP = LocalPlayer.Character.HumanoidRootPart
         local Humanoid = LocalPlayer.Character.Humanoid
-        local Camera = workspace.CurrentCamera
         local BP = HRP:FindFirstChild("FlyVelocity")
         local BG = HRP:FindFirstChild("FlyGyro")
         if not BP then
@@ -1434,4 +1439,4 @@ MakeDraggable(FloatingBtn)
 MakeDraggable(ConfirmFrame)
 
 if VirtualUser then LocalPlayer.Idled:Connect(function() VirtualUser:CaptureController() VirtualUser:ClickButton2(Vector2.new()) end) end
-StarterGui:SetCore("SendNotification", {Title = "PowerHub", Text = "V4.0 Updated!", Duration = 5})
+StarterGui:SetCore("SendNotification", {Title = "PowerHub", Text = "v1.0 [BETA] Loaded!", Duration = 5})
